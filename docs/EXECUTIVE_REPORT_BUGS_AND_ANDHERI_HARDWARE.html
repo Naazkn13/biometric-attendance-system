@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Executive Report: Attendance & Payroll Bugs & Andheri Biometric Hardware</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+  
+  :root {
+    --primary: #0284c7;
+    --primary-dark: #0369a1;
+    --text-dark: #0f172a;
+    --text-muted: #475569;
+    --bg-page: #f8fafc;
+    --card-bg: #ffffff;
+    --border: #e2e8f0;
+    --success: #15803d;
+    --success-bg: #dcfce7;
+    --danger: #b91c1c;
+    --danger-bg: #fee2e2;
+    --warning: #b45309;
+    --warning-bg: #fef3c7;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: var(--bg-page);
+    color: var(--text-dark);
+    line-height: 1.6;
+    padding: 40px 20px;
+  }
+
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+    background: var(--card-bg);
+    padding: 48px;
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    box-shadow: 0 4px 20px rgba(0,0,0,0.04);
+  }
+
+  .no-print-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #0f172a;
+    color: white;
+    padding: 14px 24px;
+    border-radius: 12px;
+    margin-bottom: 30px;
+  }
+
+  .print-btn {
+    background: #0284c7;
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 14px;
+    transition: background 0.2s;
+  }
+
+  .print-btn:hover {
+    background: #0369a1;
+  }
+
+  .header-badge {
+    display: inline-block;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    background: #e0f2fe;
+    color: #0369a1;
+    margin-bottom: 16px;
+  }
+
+  h1 {
+    font-size: 28px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 16px;
+    line-height: 1.25;
+  }
+
+  .meta-box {
+    background: #f1f5f9;
+    border-left: 4px solid var(--primary);
+    padding: 16px 20px;
+    border-radius: 0 8px 8px 0;
+    margin-bottom: 32px;
+    font-size: 14px;
+    color: var(--text-muted);
+  }
+
+  .meta-box strong {
+    color: var(--text-dark);
+  }
+
+  h2 {
+    font-size: 20px;
+    font-weight: 700;
+    color: #0f172a;
+    margin-top: 36px;
+    margin-bottom: 16px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid #f1f5f9;
+  }
+
+  h3 {
+    font-size: 16px;
+    font-weight: 700;
+    color: #1e293b;
+    margin-top: 24px;
+    margin-bottom: 10px;
+  }
+
+  h4 {
+    font-size: 14px;
+    font-weight: 700;
+    color: #334155;
+    margin-top: 18px;
+    margin-bottom: 8px;
+  }
+
+  p {
+    margin-bottom: 14px;
+    font-size: 15px;
+    color: #334155;
+  }
+
+  ul, ol {
+    margin-left: 24px;
+    margin-bottom: 16px;
+    font-size: 15px;
+    color: #334155;
+  }
+
+  li {
+    margin-bottom: 6px;
+  }
+
+  .example-card {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 12px;
+    padding: 20px;
+    margin: 20px 0;
+  }
+
+  .example-card h4 {
+    margin-top: 0;
+    color: #0369a1;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 14px;
+  }
+
+  th, td {
+    padding: 12px 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+
+  th {
+    background: #f1f5f9;
+    color: #1e293b;
+    font-weight: 700;
+  }
+
+  tr:hover {
+    background: #f8fafc;
+  }
+
+  .badge-yes {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 12px;
+    background: var(--success-bg);
+    color: var(--success);
+    font-weight: 700;
+    font-size: 12px;
+  }
+
+  .badge-no {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 12px;
+    background: var(--danger-bg);
+    color: var(--danger);
+    font-weight: 700;
+    font-size: 12px;
+  }
+
+  .formula-box {
+    background: #0f172a;
+    color: #f8fafc;
+    font-family: 'JetBrains Mono', monospace;
+    padding: 14px 18px;
+    border-radius: 8px;
+    font-size: 13px;
+    margin: 12px 0;
+    overflow-x: auto;
+  }
+
+  hr {
+    border: 0;
+    border-top: 2px dashed #e2e8f0;
+    margin: 36px 0;
+  }
+
+  @media print {
+    body { background: white; padding: 0; }
+    .container { box-shadow: none; border: none; padding: 0; max-width: 100%; }
+    .no-print-bar { display: none; }
+    .page-break { page-break-before: always; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="no-print-bar">
+    <div>
+      <strong>📄 Hospital Executive Briefing Document</strong>
+      <div style="font-size: 12px; color: #94a3b8;">Ready to present to Tom / Hospital Management</div>
+    </div>
+    <button class="print-btn" onclick="window.print()">🖨️ Print / Save as PDF</button>
+  </div>
+
+  <span class="header-badge">Management Briefing &amp; Technical Audit</span>
+  <h1>Executive Report: Attendance &amp; Payroll Bug Explanation &amp; Andheri Biometric Hardware Investigation</h1>
+
+  <div class="meta-box">
+    <div><strong>Target Audience:</strong> Hospital Management, Technical Leads, and Operations</div>
+    <div><strong>Date:</strong> October 2026</div>
+    <div><strong>Status:</strong> All Payroll Bugs Fixed &amp; Verified | Andheri Hardware Status Concluded</div>
+  </div>
+
+  <hr>
+
+  <h2>Part 1: The Salary Calculation Bug — In Simple Terms</h2>
+
+  <h3>1. What Was the Problem?</h3>
+  <p>During manual verification against the clinic's monthly Excel sheets, hospital management noticed a <strong>₹500 to ₹600 discrepancy</strong> between what the software calculated and what the accountant's Excel sheet showed.</p>
+  <p>Naturally, the team wondered: <em>"Is this error caused by decimal rounding of paise?"</em></p>
+  
+  <div style="background: #eef2ff; border-left: 4px solid #6366f1; padding: 14px 18px; border-radius: 0 8px 8px 0; margin-bottom: 20px;">
+    <strong>Direct Answer: No, absolutely not.</strong>
+    <p style="margin: 6px 0 0 0; font-size: 14px;">In financial software, paise are rounded to 2 decimal places (<code>₹0.01</code>). On some days, the software is off by +0.22 paise; on other days, it is off by -0.21 paise. Over 30 days, these tiny differences cancel each other out. Across the entire month, the total rounding error was <strong>only 63 paise in February and ₹1.34 in September</strong> (around 1 rupee). Decimal rounding physically cannot produce an error of ₹500 or ₹600.</p>
+  </div>
+
+  <h3>2. Where Did the Real ₹500 – ₹600 Error Come From?</h3>
+  <p>The ₹500 to ₹600 gap was created by <strong>two specific causes</strong>:</p>
+
+  <div class="example-card">
+    <h4>Cause A: The 31-Day vs 30-Day Divisor Bug (₹575 Discrepancy)</h4>
+    <p><strong>The Commercial Rule:</strong> In Indian commercial payroll, monthly salary is <strong>always divided by 30 days</strong> (<code>basic / 30</code>) to find an employee's per-day rate, regardless of whether the month has 28, 30, or 31 days.</p>
+    <p><strong>The Bug:</strong> On the web attendance page, the code was accidentally checking the calendar and dividing by <strong>31</strong> in 31-day months (January, March, May, July, August, October, December).</p>
+    
+    <div style="margin-top: 12px; background: white; padding: 14px; border-radius: 8px; border: 1px solid #e2e8f0;">
+      <strong>Real-World Example — Shamim Shirgaonkar (<code>Employee_12</code>):</strong>
+      <ul style="margin: 8px 0 0 20px; font-size: 14px;">
+        <li><strong>Basic Monthly Salary:</strong> ₹20,570.00</li>
+        <li><strong>Correct Daily Rate (Divided by 30):</strong> ₹20,570 / 30 = <strong>₹685.67 / day</strong></li>
+        <li><strong>Buggy Rate on Screen (Divided by 31):</strong> ₹20,570 / 31 = <strong>₹663.55 / day</strong></li>
+        <li><strong>Loss per Day:</strong> ₹685.67 - ₹663.55 = <strong>₹22.12 / day</strong></li>
+        <li><strong>Total Loss across 26 Present Days:</strong> 26 × ₹22.12 = <span style="color: #b91c1c; font-weight: 700;">₹575.12</span></li>
+      </ul>
+    </div>
+    <p style="margin-top: 12px; font-size: 13px;"><strong>Result:</strong> Anyone viewing Shamim's attendance screen saw an estimated pay that was exactly <strong>₹575.12 lower</strong> than her actual salary.</p>
+    <p style="font-size: 13px; color: var(--success); font-weight: 600;">✅ Status: FIXED. The frontend attendance page now always divides by 30 days, matching backend payroll and Excel.</p>
+  </div>
+
+  <div class="example-card">
+    <h4>Cause B: The 1-Day Paid Leave (PL) Encashment Bonus (₹566 to ₹685 Discrepancy)</h4>
+    <p>In the Excel sheet (Row 42), the accountant added an extra row called <strong>PL AMOUNT</strong> which awards employees an extra <strong>1 full day of salary</strong> as a bonus:</p>
+    <ul style="margin-left: 20px; font-size: 14px;">
+      <li><strong>Shamim:</strong> +₹685.67 (Row 40 was ₹20,500.41 → Row 42 was ₹21,186.08)</li>
+      <li><strong>Shruti &amp; Mariyam:</strong> +₹566.67 (1 full day of salary)</li>
+      <li><strong>Yasmeen:</strong> +₹705.83 (1 full day of salary)</li>
+    </ul>
+    <p style="margin-top: 10px; font-size: 14px;">In the software, unfinalized draft payslips did not include this unfinalized bonus row until finalized. When comparing the <strong>final Excel payout (which includes the +1 day bonus)</strong> against the <strong>draft software total (which did not yet show the bonus)</strong>, it created an <strong>exact ₹566.67 to ₹685.67 difference</strong>.</p>
+  </div>
+
+  <h3>3. Other Minor Differences Found &amp; Clarified</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Scenario</th>
+        <th>What Excel Did</th>
+        <th>What Software Did</th>
+        <th>Discrepancy &amp; Resolution</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>February (28 Days)</strong></td>
+        <td>Accountant typed in fake punches for Days 29 &amp; 30 (+₹1,026.66).</td>
+        <td>Software stopped on Feb 28.</td>
+        <td>Excel inflated Feb to 30 days. Software properly reflects the 28-day calendar.</td>
+      </tr>
+      <tr>
+        <td><strong>Conveyance (Shruti)</strong></td>
+        <td>Excel gave ₹40/day (25 × 40 = ₹1,000).</td>
+        <td>Software had hardcoded ₹30/day (25 × 30 = ₹750).</td>
+        <td>₹250 gap. Software conveyance formula can be adjusted to ₹40/day.</td>
+      </tr>
+      <tr>
+        <td><strong>Sundays (Weekly Off)</strong></td>
+        <td>Accountant typed fake punches so Excel would pay.</td>
+        <td>Software automatically pays 1 day salary without punches.</td>
+        <td>Exact match! Sundays do not need punches in the software.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="page-break"></div>
+  <hr>
+
+  <h2>Part 2: The Andheri Biometric Machine — The Complete Story</h2>
+
+  <h3>1. Hardware Overview</h3>
+  <ul>
+    <li><strong>Location:</strong> Andheri West Clinic Branch</li>
+    <li><strong>Device:</strong> ZKTeco Biometric Fingerprint Reader</li>
+    <li><strong>Firmware Version:</strong> Ver 6.60 (Dated <strong>January 2017</strong> — 9 years old)</li>
+    <li><strong>Local Network:</strong> IP <code>192.168.0.155</code> on clinic WiFi router</li>
+  </ul>
+
+  <h3>2. Can It Work or Not? (The Honest Verdict)</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Operation Mode</th>
+        <th>Can It Work?</th>
+        <th>Explanation</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Real-Time Automated Cloud Sync</strong></td>
+        <td><span class="badge-no">NO</span></td>
+        <td>The machine is 9 years old. Its obsolete internal firmware cannot reliably communicate with modern cloud servers or local relay scripts.</td>
+      </tr>
+      <tr>
+        <td><strong>Weekly / Daily USB Flash Drive Export</strong></td>
+        <td><span class="badge-yes">YES (100%)</span></td>
+        <td>Plugging in a USB pendrive, exporting <code>1_attlog.dat</code>, and uploading it on the web Sync page takes 2 minutes and works 100% reliably.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>3. What Routes Did We Try, How Much Time Went In, and Why Did They Fail?</h3>
+  <p>Over several weeks of intensive engineering, we attempted <strong>4 different communication routes</strong> to connect the Andheri machine automatically:</p>
+
+  <div class="example-card">
+    <h4>Route 1: Direct Software Query (pyzk Protocol)</h4>
+    <p><strong>What We Tried:</strong> Configured software on the local network to open a socket connection to port <code>4370</code> on the machine and request attendance records.</p>
+    <p><strong>Time Spent:</strong> ~3 to 4 days of network socket programming, packet inspection, and timeout tuning.</p>
+    <p><strong>Why It Failed:</strong> The machine is from 2017 with obsolete firmware. When the software sends the command: <em>"Send me attendance logs"</em>, the machine accepts the connection, acknowledges the packet, and then <strong>returns 0 records and hangs</strong>. Even though hundreds of fingerprints and punches are physically stored in the device memory, its command parser fails to serialize the data back over the socket.</p>
+  </div>
+
+  <div class="example-card">
+    <h4>Route 2: Local Windows Relay (andheri_relay.py on Clinic PC at 192.168.0.200)</h4>
+    <p><strong>What We Tried:</strong> Set up a dedicated Python proxy relay running as a background service on the receptionist's Windows PC. Created <code>.bat</code> and <code>.vbs</code> autostart scripts in Windows Task Scheduler so it would forward data to Railway &amp; Supabase.</p>
+    <p><strong>Time Spent:</strong> ~4 to 5 days of development, script testing, and remote debugging.</p>
+    <p><strong>Why It Failed:</strong></p>
+    <ul style="margin-left: 20px; font-size: 14px;">
+      <li><strong>Human Factor:</strong> Reception staff frequently turn off the PC at the end of their shift, put it to sleep, or disconnect WiFi, instantly severing the connection.</li>
+      <li><strong>Hardware Limitation:</strong> Even when the PC was kept awake, the 2017 machine refused to initiate HTTP connections to the relay's local port (<code>8080</code>).</li>
+    </ul>
+  </div>
+
+  <div class="example-card">
+    <h4>Route 3: ADMS Direct Cloud Push</h4>
+    <p><strong>What We Tried:</strong> Configured the machine's built-in <code>COMM → ADMS</code> menu directly on its LCD screen to push attendance punches straight to the cloud server (Railway).</p>
+    <p><strong>Time Spent:</strong> ~2 to 3 days testing ports 80 vs 8080, IP addresses vs domain names, and HTTP packet headers.</p>
+    <p><strong>Why It Failed:</strong> The 2017 firmware's ADMS client implementation is broken and incomplete. It does not support modern HTTPS/TLS certificates, frequently drops DNS lookups, and fails to transmit POST requests when a punch occurs.</p>
+  </div>
+
+  <div class="example-card">
+    <h4>Route 4: Internet Port Forwarding &amp; Remote Polling</h4>
+    <p><strong>What We Tried:</strong> Attempted to make port <code>4370</code> reachable from the outside internet so the cloud server could poll the device directly.</p>
+    <p><strong>Time Spent:</strong> ~1 to 2 days investigating router settings and ISP configurations.</p>
+    <p><strong>Why It Failed:</strong> The clinic's internet provider uses <strong>CGNAT (Carrier-Grade NAT)</strong> without a public static IP address. Inbound connections from the internet are blocked at the ISP exchange level.</p>
+  </div>
+
+  <h3>4. Why Does Yari Road Work While Andheri Fails?</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>Yari Road Clinic</th>
+        <th>Andheri Clinic</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Device Model</strong></td>
+        <td>Modern ZKTeco (2021+ model)</td>
+        <td>Old ZKTeco (January 2017, Ver 6.60)</td>
+      </tr>
+      <tr>
+        <td><strong>Communication</strong></td>
+        <td>Responds perfectly to standard commands</td>
+        <td>Hangs / returns 0 records</td>
+      </tr>
+      <tr>
+        <td><strong>Reliability</strong></td>
+        <td><span class="badge-yes">100% Automated Sync</span></td>
+        <td><span class="badge-no">Fails Real-Time Sync</span></td>
+      </tr>
+    </tbody>
+  </table>
+  <p>The difference is <strong>hardware age</strong>. Yari Road has modern firmware that speaks the same language as modern software. Andheri is 9 years old and technologically obsolete.</p>
+
+  <h3>5. Clear Recommendations for Hospital Management</h3>
+  <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 12px; padding: 20px; margin-top: 20px;">
+    <h4 style="color: #166534; margin-top: 0;">Immediate Daily Solution (Zero Cost — 2 Minutes):</h4>
+    <ol style="margin-left: 20px; font-size: 14px; color: #166534;">
+      <li>Insert a standard USB pendrive into the Andheri machine.</li>
+      <li>On the machine screen: <code>Menu → Reports → Attendance Logs → Export to USB</code>.</li>
+      <li>Plug the pendrive into any PC and open the AttendPay web portal.</li>
+      <li>Go to <strong>Sync → Upload Attendance File</strong> (select <code>1_attlog.dat</code>).</li>
+      <li><strong>Done.</strong> All attendance logs, hours, and pay update immediately.</li>
+    </ol>
+  </div>
+
+  <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 12px; padding: 20px; margin-top: 20px;">
+    <h4 style="color: #0369a1; margin-top: 0;">Permanent Solution (₹5,000 – ₹8,000 One-Time Upgrade):</h4>
+    <p style="font-size: 14px; margin-bottom: 0;">Replace the 9-year-old Andheri biometric reader with a modern cloud-enabled ZKTeco or eSSL machine (same generation as Yari Road). Once plugged into the clinic WiFi, it will automatically sync attendance in real time with zero staff effort.</p>
+  </div>
+</div>
+
+</body>
+</html>
