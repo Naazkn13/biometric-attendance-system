@@ -18,7 +18,7 @@ export default function VoiceAssistant() {
   }, [isListening, transcript]);
 
   const speak = (text: string) => {
-    Speech.speak(text, { language: 'en-US' });
+    Speech.speak(text, { language: 'en-IN', pitch: 1.0, rate: 0.9 });
     setFeedback(text);
     setTimeout(() => setFeedback(null), 5000);
   };

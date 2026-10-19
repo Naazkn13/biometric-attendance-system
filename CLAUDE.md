@@ -5,28 +5,30 @@ Biometric attendance tracking and payroll system for a small eye hospital. Integ
 ## Architecture
 
 ```
-frontend/          Next.js 16 (App Router) — deployed on Vercel
-backend/           FastAPI + Supabase + APScheduler — deployed on Railway
-cloud_local_agent.py   Local Python script; polls ZKTeco device via pyzk and pushes to cloud
+frontend/          Next.js 16 (App Router) — deployed on Vercel (https://attendance-sigma-one.vercel.app)
+backend/           FastAPI + Supabase + APScheduler — deployed on Railway (https://attendance-production-38c4.up.railway.app)
+mobile/            Expo SDK 54 / React Native 0.81.5 ("AttendPay") — EAS Android preview APK
+cloud_local_agent.py   Local Python script; polls Yari Road ZKTeco device via pyzk and pushes to cloud
+andheri_relay.py   Local hybrid poller + HTTP proxy for Andheri ZKTeco device
 ```
 
 **Database:** Supabase (Postgres). Backend uses the `service_role` key. No ORM — raw Supabase client queries.
 
-**Device integration:** Two paths:
-1. **ADMS push** — device pushes punches to `/iclock/cdata` (router: `backend/app/routers/adms.py`)
-2. **Local agent** — `cloud_local_agent.py` connects via pyzk and POSTs to `/api/sync/upload-dat`
+**Device integration:**
+1. **Yari Road:** Newer ZKTeco device polled over LAN (TCP 4370) by `cloud_local_agent.py` which pushes to `/api/sync/upload-dat`. Working 100%.
+2. **Andheri:** Legacy ZKTeco device (Ver 6.60, 2017). ZK protocol and ADMS push fail due to old firmware. Uses manual USB `.dat` export via web/mobile sync page.
 
 ## Backend
 
 ```
 backend/app/
-  main.py           FastAPI app, CORS config, lifespan (starts APScheduler)
+  main.py           FastAPI app, CORS config, lifespan (starts APScheduler: session_builder, auto_checkout, device_poller, special_attendance)
   config.py         Settings from .env (pydantic-settings)
   database.py       Supabase singleton
-  routers/          One file per domain (employees, attendance, payroll, devices, sync, adms, …)
-  workers/          Background jobs: session_builder (30s), auto_checkout (15m), device_poller (60s), payroll_worker, recalculation
+  routers/          adms, attendance, auth, devices, employee_portal, employees, holidays, leaves, notifications, overrides, payroll, payslip, sync, users, voice
+  workers/          session_builder (30s), auto_checkout (15m), device_poller (60s), special_attendance (00:30 nightly), payroll_worker, recalculation, override_applicator
   schemas/          Pydantic request/response models
-  utils/            timezone.py
+  utils/            auth_utils.py (JWT creation/verification, password hash), timezone.py
 ```
 
 **Run backend:**
@@ -35,53 +37,22 @@ cd backend
 uvicorn app.main:app --reload --port 8000
 ```
 
-**Environment variables** (`.env` in `backend/`):
-- `SUPABASE_URL`
-- `SUPABASE_KEY` (service_role)
-- `SUPABASE_ANON_KEY`
-- `BUSINESS_TIMEZONE` (default: `Asia/Kolkata`)
-- `DEVICE_POLL_INTERVAL_SECONDS` (default: 60)
+## Frontend & Mobile
 
-## Frontend
+- **Frontend:** Next.js 16 App Router under `frontend/src/app/`. Pages include: `attendance`, `corrections`, `devices`, `employees`, `holidays`, `leaves`, `login`, `payroll`, `payslips`, `recalculation`, `shifts`, `sync`, `users`, and `employee/*` portal pages.
+- **Mobile:** Expo SDK 54 under `mobile/`. Role-based tab navigation (Admin vs Employee), push notifications (`expo-notifications`), and EAS build configuration.
 
-Next.js 16 App Router. Pages live under `frontend/src/app/`. API calls go through `frontend/src/lib/api.js`.
+## Database Schema (17 Tables)
 
-**Run frontend:**
-```bash
-cd frontend
-npm run dev      # http://localhost:3000
-```
-
-Pages: `attendance`, `corrections`, `devices`, `employees`, `holidays`, `payroll`, `payslips`, `recalculation`, `shifts`, `sync`
-
-## Database Schema
-
-Key tables: `employees`, `shifts`, `locations`, `devices`, `raw_punches`, `attendance_sessions`, `overrides`, `payroll_records`, `holidays`, `system_config`
-
-Session statuses: `OPEN`, `COMPLETE`, `AUTO_CHECKOUT`, `MISSING_OUT`, `REOPENED`
-
-Schema file: `backend/schema.sql`
-
-## Local Agent
-
-`cloud_local_agent.py` — runs on-premises on the Windows machine next to the ZKTeco device.
-
-Config at top of file: `DEVICE_IP`, `DEVICE_PORT`, `DEVICE_SN`, `CLOUD_API_URL`, `POLL_INTERVAL_SECONDS`
-
-Production cloud URL: `https://attendance-production-38c4.up.railway.app`
-
-Batch scripts for Windows: `start_all.bat`, `stop_all.bat`, `start_agent.bat`, `setup_autostart.bat`
+- Core (14): `shifts`, `employees`, `users`, `leave_requests`, `leave_balances`, `locations`, `devices`, `raw_punches`, `attendance_sessions`, `session_overrides`, `manual_corrections_log`, `payroll_records`, `calendar_days`, `system_config`
+- Whispr AI (3): `voice_interaction_log`, `notifications`, `device_tokens`
 
 ## Branches
 
-- `main` — production
-- `Nuzhat/Andheri-Integration` — current branch; integrating Andheri location
-- `Nuzhat/Deployment-files` — deployment scripts/config
+- `main` — production base
+- `nuzhat/excel-fix` — current active branch (contains feature/whispr-ai, 26 commits ahead of main)
 
-## Key Design Decisions
+## Detailed Reference
 
-- **Idempotent punch ingestion:** raw punches use `ON CONFLICT DO NOTHING` so replaying logs is safe.
-- **Session builder** (30s) pairs punch-in/out into `attendance_sessions`; runs continuously.
-- **Auto-checkout** (15m) closes sessions where no punch-out arrived before shift end + buffer.
-- **ADMS router is mounted at root** (not under `/api`) because ZKTeco firmware expects `/iclock/cdata`.
-- **No auth middleware** — system is internal/LAN only; Supabase RLS is the security boundary.
+See `plans/VERIFIED_MASTER_RECORD.md` for exhaustive business formulas, API matrix, hardware connectivity diagnostics, and known bugs.
+

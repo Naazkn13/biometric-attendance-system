@@ -51,7 +51,7 @@ export default function EmployeeAttendancePage() {
         }
     };
 
-    const daysInMonth = new Date(year, month, 0).getDate();
+    const daysInMonth = 30; // Standard commercial payroll month (matches backend DAYS_IN_MONTH = 30 and Excel)
     const perDaySalary = profile?.basic_salary ? (profile.basic_salary / daysInMonth).toFixed(2) : '0.00';
     
     // Calculate Estimated Pay

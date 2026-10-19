@@ -32,9 +32,13 @@ export function useNotificationPoller() {
         if (spokenIds.current.has(notif.id)) continue;
         spokenIds.current.add(notif.id);
 
-        // Speak via TTS
+        // Speak via TTS (Indian English for natural name pronunciation)
         if (notif.spoken_message) {
-          Speech.speak(notif.spoken_message, { language: 'en-US' });
+          Speech.speak(notif.spoken_message, {
+            language: 'en-IN',
+            pitch: 1.0,
+            rate: 0.9,
+          });
         }
 
         // Show an in-app banner even when foregrounded (local notification)

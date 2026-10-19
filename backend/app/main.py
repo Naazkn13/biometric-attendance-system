@@ -10,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 
 from app.config import get_settings
+from app.database import get_supabase
 from app.routers import employees, attendance, overrides, payroll, devices, payslip, sync, holidays, adms, auth, employee_portal, leaves, users, notifications, voice
 
 # Configure logging

@@ -151,7 +151,8 @@ class PayrollResponse(BaseModel):
 
 
 class PayrollFinalizeRequest(BaseModel):
-    payroll_id: UUID
+    payroll_id: Optional[UUID] = None
+    payroll_ids: Optional[List[UUID]] = None
 
 
 # ── Recalculation ──

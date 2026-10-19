@@ -132,9 +132,9 @@ function RootLayoutNav() {
           await approveLeave(leaveId);
           // Dismiss the sticky notification now that action is taken
           await Notifications.dismissNotificationAsync(notifId);
-          Speech.speak('Leave approved.', { language: 'en-US' });
+          Speech.speak('Leave approved.', { language: 'en-IN', pitch: 1.0, rate: 0.9 });
         } catch (e: any) {
-          Speech.speak('Could not approve leave. Please try again from the app.', { language: 'en-US' });
+          Speech.speak('Could not approve leave. Please try again from the app.', { language: 'en-IN', pitch: 1.0, rate: 0.9 });
         }
       } else if (actionId === 'reject') {
         // Open the Leaves tab so admin can fill in the rejection reason

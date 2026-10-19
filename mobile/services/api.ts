@@ -140,7 +140,7 @@ export const deactivateOverride = async (overrideId: string) => {
 };
 
 export const getCorrectionLog = async () => {
-  const response = await api.get('/api/overrides/log');
+  const response = await api.get('/api/corrections/log');
   return response.data;
 };
 
@@ -213,8 +213,11 @@ export const calculateEmployeePayroll = async (employeeId: string, periodStart: 
   return response.data;
 };
 
-export const finalizePayroll = async (payrollIds: string[]) => {
-  const response = await api.post('/api/payroll/finalize', { payroll_ids: payrollIds });
+export const finalizePayroll = async (payrollIds: string[] | string) => {
+  const payload = Array.isArray(payrollIds)
+    ? { payroll_ids: payrollIds }
+    : { payroll_id: payrollIds, payroll_ids: [payrollIds] };
+  const response = await api.post('/api/payroll/finalize', payload);
   return response.data;
 };
 
