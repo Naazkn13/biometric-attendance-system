@@ -26,25 +26,52 @@ export default function PayrollPage() {
 
     useEffect(() => { loadData(); }, []);
 
+    const [isCalculating, setIsCalculating] = useState(false);
+    const [calcError, setCalcError] = useState('');
+
     const handleCalculate = async (e) => {
-        e.preventDefault();
+        if (e) e.preventDefault();
+        setCalcError('');
+        if (!calcForm.employee_id) {
+            setCalcError('Please select an employee, or click "Calculate All Employees".');
+            return;
+        }
+        if (!calcForm.period_start || !calcForm.period_end) {
+            setCalcError('Please specify both Period Start and Period End dates.');
+            return;
+        }
+        setIsCalculating(true);
         try {
             await calculatePayroll(calcForm);
             setShowCalcModal(false);
-            loadData();
-        } catch (err) { alert(`Error: ${err.message}`); }
+            setCalcError('');
+            await loadData();
+            alert('Payroll calculated successfully for the selected employee!');
+        } catch (err) {
+            setCalcError(`Error: ${err.message}`);
+        } finally {
+            setIsCalculating(false);
+        }
     };
 
     const handleCalculateAll = async () => {
+        setCalcError('');
         if (!calcForm.period_start || !calcForm.period_end) {
-            alert('Set period dates first');
+            setCalcError('Please specify both Period Start and Period End dates before calculating.');
             return;
         }
+        setIsCalculating(true);
         try {
             const result = await calculateAllPayroll(calcForm.period_start, calcForm.period_end);
-            alert(`Calculated for ${result.count} employees`);
-            loadData();
-        } catch (err) { alert(`Error: ${err.message}`); }
+            setShowCalcModal(false);
+            setCalcError('');
+            await loadData();
+            alert(`Successfully calculated payroll for all ${result.count || ''} employees!`);
+        } catch (err) {
+            setCalcError(`Error: ${err.message}`);
+        } finally {
+            setIsCalculating(false);
+        }
     };
 
     const handleFinalize = async (id) => {
@@ -187,11 +214,20 @@ export default function PayrollPage() {
                 <div className="modal-overlay" onClick={(e) => e.target === e.currentTarget && setShowCalcModal(false)}>
                     <div className="modal">
                         <h2>Calculate Payroll</h2>
+                        {calcError && (
+                            <div className="alert alert-warning" style={{ marginBottom: 16, padding: '10px 14px', fontSize: 13, background: 'rgba(239, 68, 68, 0.1)', color: '#ef4444', border: '1px solid rgba(239, 68, 68, 0.2)', borderRadius: 8 }}>
+                                ⚠️ {calcError}
+                            </div>
+                        )}
                         <form onSubmit={handleCalculate}>
                             <div className="form-group">
                                 <label>Employee</label>
                                 <select className="form-select" value={calcForm.employee_id}
-                                    onChange={(e) => setCalcForm({ ...calcForm, employee_id: e.target.value })}>
+                                    disabled={isCalculating}
+                                    onChange={(e) => {
+                                        setCalcForm({ ...calcForm, employee_id: e.target.value });
+                                        if (calcError) setCalcError('');
+                                    }}>
                                     <option value="">— Select for individual —</option>
                                     {employees.map(e => <option key={e.id} value={e.id}>{e.name}</option>)}
                                 </select>
@@ -200,21 +236,31 @@ export default function PayrollPage() {
                                 <div className="form-group">
                                     <label>Period Start *</label>
                                     <input type="date" className="form-input" required value={calcForm.period_start}
-                                        onChange={(e) => setCalcForm({ ...calcForm, period_start: e.target.value })} />
+                                        disabled={isCalculating}
+                                        onChange={(e) => {
+                                            setCalcForm({ ...calcForm, period_start: e.target.value });
+                                            if (calcError) setCalcError('');
+                                        }} />
                                 </div>
                                 <div className="form-group">
                                     <label>Period End *</label>
                                     <input type="date" className="form-input" required value={calcForm.period_end}
-                                        onChange={(e) => setCalcForm({ ...calcForm, period_end: e.target.value })} />
+                                        disabled={isCalculating}
+                                        onChange={(e) => {
+                                            setCalcForm({ ...calcForm, period_end: e.target.value });
+                                            if (calcError) setCalcError('');
+                                        }} />
                                 </div>
                             </div>
-                            <div className="modal-actions">
-                                <button type="button" className="btn btn-secondary" onClick={handleCalculateAll}>
-                                    Calculate All Employees
+                            <div className="modal-actions" style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', marginTop: 20 }}>
+                                <button type="button" className="btn btn-secondary" onClick={handleCalculateAll} disabled={isCalculating}>
+                                    {isCalculating && !calcForm.employee_id ? '⏳ Calculating All...' : 'Calculate All Employees'}
                                 </button>
-                                <button type="button" className="btn btn-secondary" onClick={() => setShowCalcModal(false)}>Cancel</button>
-                                <button type="submit" className="btn btn-primary" disabled={!calcForm.employee_id}>
-                                    Calculate Selected
+                                <button type="button" className="btn btn-secondary" onClick={() => { setShowCalcModal(false); setCalcError(''); }} disabled={isCalculating}>
+                                    Cancel
+                                </button>
+                                <button type="submit" className="btn btn-primary" disabled={isCalculating}>
+                                    {isCalculating && calcForm.employee_id ? '⏳ Calculating...' : 'Calculate Selected'}
                                 </button>
                             </div>
                         </form>
