@@ -27,6 +27,7 @@ Must be on the same WiFi/LAN as the V-Care ZKTeco device.
 
 import time
 import sys
+import subprocess
 import requests
 import logging
 import os
@@ -137,7 +138,45 @@ def sync_data(device_ip):
                 pass
 
 
+def stop_previous_instances():
+    """Stop any older running vcare_relay.py process so only this version runs."""
+    current_pid = os.getpid()
+    pid_file = os.path.join(os.path.dirname(os.path.abspath(__file__)), "vcare_relay.pid")
+
+    # 1. Stop any process recorded in vcare_relay.pid
+    if os.path.exists(pid_file):
+        try:
+            old_pid = int(open(pid_file, "r", encoding="utf-8").read().strip())
+            if old_pid and old_pid != current_pid:
+                if os.name == "nt":
+                    subprocess.run(["taskkill", "/F", "/PID", str(old_pid)], capture_output=True)
+                else:
+                    os.kill(old_pid, 15)
+        except Exception:
+            pass
+
+    # 2. On Windows, also stop any earlier vcare_relay.py started without a PID file
+    if os.name == "nt":
+        try:
+            ps_cmd = (
+                f"Get-CimInstance Win32_Process | "
+                f"Where-Object {{ $_.ProcessId -ne {current_pid} -and $_.CommandLine -like '*vcare_relay.py*' }} | "
+                f"ForEach-Object {{ Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }}"
+            )
+            subprocess.run(["powershell", "-NoProfile", "-Command", ps_cmd], capture_output=True, timeout=10)
+        except Exception:
+            pass
+
+    try:
+        with open(pid_file, "w", encoding="utf-8") as f:
+            f.write(str(current_pid))
+    except Exception:
+        pass
+
+
 if __name__ == "__main__":
+    stop_previous_instances()
+
     # Allow overriding device IP from command line
     device_ip = sys.argv[1] if len(sys.argv) > 1 else DEVICE_IP
 
@@ -145,7 +184,7 @@ if __name__ == "__main__":
     logger.info("V-Care Hospital Agent STARTING")
     logger.info(f"  Device IP   : {device_ip}:{DEVICE_PORT}")
     logger.info(f"  Device SN   : {DEVICE_SN}")
-    logger.info(f"  Cloud API   : {CLOUD_API_URL}")
+    logger.info(f"  Cloud API   : {get_cloud_api_url()}")
     logger.info(f"  Poll every  : {POLL_INTERVAL_SECONDS}s")
     logger.info("=" * 55)
 
