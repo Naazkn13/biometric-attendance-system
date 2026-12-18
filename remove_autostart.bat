@@ -12,13 +12,14 @@ if %errorLevel% neq 0 (
     exit /b 1
 )
 
-schtasks /delete /tn "AttendPay-AutoStart" /f
+schtasks /delete /tn "AttendPay-AutoStart" /f >nul 2>&1
+schtasks /delete /tn "AttendPay-DeviceAgent" /f >nul 2>&1
+schtasks /delete /tn "AttendPay-AndheriRelay" /f >nul 2>&1
 
-if %errorLevel% equ 0 (
-    echo Auto-start has been disabled.
-    echo AttendPay will no longer start automatically on boot.
-) else (
-    echo No auto-start task found to remove.
-)
+taskkill /im pythonw.exe /f >nul 2>&1
+
+echo Auto-start scheduled tasks have been removed.
+echo Background agents have been stopped.
+echo AttendPay will no longer run automatically on boot.
 
 pause

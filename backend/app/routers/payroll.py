@@ -89,18 +89,34 @@ async def get_payroll(payroll_id: UUID):
 
 @router.post("/payroll/finalize")
 async def finalize_payroll(data: PayrollFinalizeRequest):
-    """Mark a DRAFT payroll as FINAL."""
+    """Mark a DRAFT payroll (or list of payrolls) as FINAL."""
+    ids_to_finalize = []
+    if data.payroll_ids:
+        ids_to_finalize.extend([str(pid) for pid in data.payroll_ids])
+    elif data.payroll_id:
+        ids_to_finalize.append(str(data.payroll_id))
+    else:
+        raise HTTPException(status_code=400, detail="Must provide either payroll_id or payroll_ids")
+
     db = get_supabase()
-    result = db.table("payroll_records").select("*").eq("id", str(data.payroll_id)).execute()
-    if not result.data:
-        raise HTTPException(status_code=404, detail="Payroll not found")
+    finalized_ids = []
+    for pid in ids_to_finalize:
+        result = db.table("payroll_records").select("*").eq("id", pid).execute()
+        if not result.data:
+            raise HTTPException(status_code=404, detail=f"Payroll record {pid} not found")
 
-    payroll = result.data[0]
-    if payroll["status"] != "DRAFT":
-        raise HTTPException(status_code=400, detail=f"Can only finalize DRAFT payroll (current: {payroll['status']})")
+        payroll = result.data[0]
+        if payroll["status"] != "DRAFT":
+            raise HTTPException(status_code=400, detail=f"Can only finalize DRAFT payroll (record {pid} is currently {payroll['status']})")
 
-    db.table("payroll_records").update({"status": "FINAL"}).eq("id", str(data.payroll_id)).execute()
-    return {"message": "Payroll finalized", "payroll_id": str(data.payroll_id)}
+        db.table("payroll_records").update({"status": "FINAL"}).eq("id", pid).execute()
+        finalized_ids.append(pid)
+
+    return {
+        "message": f"Successfully finalized {len(finalized_ids)} payroll record(s)",
+        "payroll_ids": finalized_ids,
+        "payroll_id": finalized_ids[0] if finalized_ids else None
+    }
 
 
 @router.post("/payroll/{payroll_id}/unfinalize")

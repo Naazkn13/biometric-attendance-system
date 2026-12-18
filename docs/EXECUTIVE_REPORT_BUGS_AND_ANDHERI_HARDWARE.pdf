@@ -1,0 +1,373 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [6 0 R 8 0 R] /Count 2 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+5 0 obj
+<< /Length 3778 >>
+stream
+0.95 0.97 1.0 rg 40 760 515 50 re f
+BT
+/F2 18 Tf
+45 785 Td
+(HOSPITAL EXECUTIVE BRIEFING REPORT) Tj
+-45 -785 Td
+/F1 10 Tf
+45 762 Td
+(Date: October 2026 | Document: Attendance Payroll Bug & Hardware Investigation) Tj
+-45 -762 Td
+/F1 10 Tf
+45 747 Td
+(Target Audience: Hospital Management & Technical Review) Tj
+-45 -747 Td
+ET
+0.8 0.85 0.9 RG 2 w 40 732 m 555 732 l S
+BT
+/F2 14 Tf
+45 716 Td
+(PART 1: THE SALARY CALCULATION BUG -- IN SIMPLE TERMS) Tj
+-45 -716 Td
+/F1 10 Tf
+45 697 Td
+(1. What Was the Problem?) Tj
+-45 -697 Td
+/F1 9 Tf
+45 682 Td
+(During verification against Excel, management found a Rs. 500 to Rs. 600 discrepancy.) Tj
+-45 -682 Td
+/F1 9 Tf
+45 668 Td
+(Question: 'Is this error caused by decimal rounding of paise?') Tj
+-45 -668 Td
+/F2 9 Tf
+45 654 Td
+(Direct Answer: NO, absolutely not.) Tj
+-45 -654 Td
+/F1 9 Tf
+45 640 Td
+(In financial software, paise are rounded to 2 decimal places \(Rs. 0.01\). On some days it is) Tj
+-45 -640 Td
+/F1 9 Tf
+45 626 Td
+(+0.22 paise; on other days -0.21 paise. Over 30 days, these cancel each other out.) Tj
+-45 -626 Td
+/F1 9 Tf
+45 612 Td
+(The total rounding difference across the whole month is only Rs. 0.63 to Rs. 1.34!) Tj
+-45 -612 Td
+/F1 9 Tf
+45 598 Td
+(It is mathematically impossible for decimal rounding to create an error of Rs. 500.) Tj
+-45 -598 Td
+/F1 9 Tf
+45 584 Td
+() Tj
+-45 -584 Td
+/F2 10 Tf
+45 570 Td
+(2. Where Did the Real Rs. 500 - Rs. 600 Error Come From?) Tj
+-45 -570 Td
+/F2 9 Tf
+45 555 Td
+(Cause A: The 31-Day vs 30-Day Divisor Bug \(Rs. 575 Discrepancy\)) Tj
+-45 -555 Td
+/F1 9 Tf
+45 541 Td
+(- Rule: In commercial payroll, monthly salary is ALWAYS divided by 30 to find the daily rate.) Tj
+-45 -541 Td
+/F1 9 Tf
+45 527 Td
+(- Bug: The web attendance page divided by 31 in 31-day months \(Jan, Mar, May, Jul, Aug, Oct, Dec\).) Tj
+-45 -527 Td
+/F1 9 Tf
+45 513 Td
+(- Example -- Shamim Shirgaonkar \(Basic Rs. 20,570.00\):) Tj
+-45 -513 Td
+/F1 9 Tf
+45 499 Td
+(    Proper Daily Rate \(divided by 30\) = Rs. 685.67 / day) Tj
+-45 -499 Td
+/F1 9 Tf
+45 485 Td
+(    Buggy Rate on Screen \(divided by 31\) = Rs. 663.55 / day) Tj
+-45 -485 Td
+/F1 9 Tf
+45 471 Td
+(    Daily Loss = Rs. 22.12 / day) Tj
+-45 -471 Td
+/F2 9 Tf
+45 457 Td
+(    Total Loss across 26 present days = 26 x Rs. 22.12 = Rs. 575.12 deficit!) Tj
+-45 -457 Td
+/F1 9 Tf
+45 443 Td
+(Status: FIXED. The attendance page now always divides by 30 days to match backend and Excel.) Tj
+-45 -443 Td
+/F1 9 Tf
+45 429 Td
+() Tj
+-45 -429 Td
+/F2 9 Tf
+45 415 Td
+(Cause B: The 1-Day Paid Leave \(PL\) Encashment Bonus \(Rs. 566 to Rs. 685 Discrepancy\)) Tj
+-45 -415 Td
+/F1 9 Tf
+45 401 Td
+(- In the Excel sheet \(Row 42\), the accountant added an extra row called 'PL AMOUNT'.) Tj
+-45 -401 Td
+/F1 9 Tf
+45 387 Td
+(- This row awards employees an extra 1 full day of salary as a bonus:) Tj
+-45 -387 Td
+/F1 9 Tf
+45 373 Td
+(    Shamim: +Rs. 685.67 | Shruti & Mariyam: +Rs. 566.67 | Yasmeen: +Rs. 705.83) Tj
+-45 -373 Td
+/F1 9 Tf
+45 359 Td
+(- In the software, unfinalized draft payslips omitted this bonus until finalized.) Tj
+-45 -359 Td
+/F1 9 Tf
+45 345 Td
+(- Comparing Excel's final net pay against software draft pay caused an exact Rs. 566 to Rs. 685 gap.) Tj
+-45 -345 Td
+/F1 9 Tf
+45 331 Td
+() Tj
+-45 -331 Td
+/F2 10 Tf
+45 317 Td
+(3. Other Minor Differences Clarified:) Tj
+-45 -317 Td
+/F1 9 Tf
+45 302 Td
+(- February \(28 Days\): In Excel, the accountant typed fake punches for Days 29 & 30 \(+Rs. 1,026.66\).) Tj
+-45 -302 Td
+/F1 9 Tf
+45 288 Td
+(  The software naturally stopped on Feb 28.) Tj
+-45 -288 Td
+/F1 9 Tf
+45 274 Td
+(- Conveyance \(Shruti\): Excel used Rs. 40/day \(Rs. 1,000\) vs Software Rs. 30/day \(Rs. 750\) = Rs. 250 diff.) Tj
+-45 -274 Td
+/F1 9 Tf
+45 260 Td
+(- Sundays: Real system pays Sundays automatically without punch. Excel had fake punches to force pay.) Tj
+-45 -260 Td
+ET
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 5 0 R /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> >>
+endobj
+7 0 obj
+<< /Length 4411 >>
+stream
+0.95 0.97 1.0 rg 40 760 515 50 re f
+BT
+/F2 14 Tf
+45 785 Td
+(PART 2: THE ANDHERI BIOMETRIC MACHINE -- THE COMPLETE STORY) Tj
+-45 -785 Td
+ET
+0.8 0.85 0.9 RG 2 w 40 766 m 555 766 l S
+BT
+/F2 10 Tf
+45 750 Td
+(1. Hardware Overview) Tj
+-45 -750 Td
+/F1 9 Tf
+45 735 Td
+(Location: Andheri West Clinic Branch | IP: 192.168.0.155 on clinic WiFi) Tj
+-45 -735 Td
+/F1 9 Tf
+45 721 Td
+(Device: ZKTeco Biometric Fingerprint Reader \(Firmware Ver 6.60, dated January 2017 -- 9 years old\)) Tj
+-45 -721 Td
+/F1 9 Tf
+45 707 Td
+() Tj
+-45 -707 Td
+/F2 10 Tf
+45 693 Td
+(2. Can It Work or Not? \(The Honest Verdict\)) Tj
+-45 -693 Td
+/F1 9 Tf
+45 678 Td
+([NO]  Real-Time Automated Cloud Sync: Cannot work reliably due to 9-year-old firmware.) Tj
+-45 -678 Td
+/F1 9 Tf
+45 664 Td
+([YES] USB Flash Drive Export \(100% Working\): Takes 2 minutes, works every single time without fail.) Tj
+-45 -664 Td
+/F1 9 Tf
+45 650 Td
+() Tj
+-45 -650 Td
+/F2 10 Tf
+45 636 Td
+(3. What Routes Did We Try, How Much Time Went In, and Why Did They Fail?) Tj
+-45 -636 Td
+/F2 9 Tf
+45 621 Td
+(Route 1: Direct Software Query \(pyzk Protocol\)) Tj
+-45 -621 Td
+/F1 9 Tf
+45 607 Td
+(- What we did: Configured software to connect to port 4370 and request attendance logs.) Tj
+-45 -607 Td
+/F1 9 Tf
+45 593 Td
+(- Time spent: ~3 to 4 days of network socket programming and packet tuning.) Tj
+-45 -593 Td
+/F1 9 Tf
+45 579 Td
+(- Why it failed: Machine accepts the connection, acknowledges packets, then returns 0 records) Tj
+-45 -579 Td
+/F1 9 Tf
+45 565 Td
+(  and hangs. The 2017 firmware fails to serialize stored punches back over the socket.) Tj
+-45 -565 Td
+/F1 9 Tf
+45 551 Td
+() Tj
+-45 -551 Td
+/F2 9 Tf
+45 537 Td
+(Route 2: Local Windows Relay \(andheri_relay.py on Clinic PC at 192.168.0.200\)) Tj
+-45 -537 Td
+/F1 9 Tf
+45 523 Td
+(- What we did: Built a background proxy on the clinic PC with Windows Task Scheduler autostart.) Tj
+-45 -523 Td
+/F1 9 Tf
+45 509 Td
+(- Time spent: ~4 to 5 days developing relay, bat/vbs scripts, and testing.) Tj
+-45 -509 Td
+/F1 9 Tf
+45 495 Td
+(- Why it failed: Clinic reception staff turn off the PC at night or put it to sleep, severing the link.) Tj
+-45 -495 Td
+/F1 9 Tf
+45 481 Td
+(  Additionally, the old machine refused to initiate HTTP pushes to the local relay port \(8080\).) Tj
+-45 -481 Td
+/F1 9 Tf
+45 467 Td
+() Tj
+-45 -467 Td
+/F2 9 Tf
+45 453 Td
+(Route 3: ADMS Direct Cloud Push \(Setting Machine to Push to Railway\)) Tj
+-45 -453 Td
+/F1 9 Tf
+45 439 Td
+(- What we did: Configured COMM -> ADMS on the machine LCD screen to push directly to Railway.) Tj
+-45 -439 Td
+/F1 9 Tf
+45 425 Td
+(- Time spent: ~2 to 3 days testing ports 80/8080, IP vs domain, and HTTP headers.) Tj
+-45 -425 Td
+/F1 9 Tf
+45 411 Td
+(- Why it failed: Firmware ADMS client drops connections, lacks HTTPS/TLS, and fails POST transmissions.) Tj
+-45 -411 Td
+/F1 9 Tf
+45 397 Td
+() Tj
+-45 -397 Td
+/F2 9 Tf
+45 383 Td
+(Route 4: Internet Port Forwarding & Remote Polling) Tj
+-45 -383 Td
+/F1 9 Tf
+45 369 Td
+(- What we did: Attempted to expose port 4370 to the cloud server over the internet.) Tj
+-45 -369 Td
+/F1 9 Tf
+45 355 Td
+(- Time spent: ~1 to 2 days investigating router and ISP settings.) Tj
+-45 -355 Td
+/F1 9 Tf
+45 341 Td
+(- Why it failed: Clinic internet uses CGNAT \(Carrier-Grade NAT\) without a public static IP.) Tj
+-45 -341 Td
+/F1 9 Tf
+45 327 Td
+() Tj
+-45 -327 Td
+/F2 10 Tf
+45 313 Td
+(4. Why Does Yari Road Work While Andheri Fails?) Tj
+-45 -313 Td
+/F1 9 Tf
+45 298 Td
+(Yari Road has a modern ZKTeco model \(2021+\) with modern firmware that syncs 100% automatically.) Tj
+-45 -298 Td
+/F1 9 Tf
+45 284 Td
+(Andheri is 9 years old and technologically obsolete.) Tj
+-45 -284 Td
+/F1 9 Tf
+45 270 Td
+() Tj
+-45 -270 Td
+/F2 10 Tf
+45 256 Td
+(5. Clear Recommendations for Hospital Management) Tj
+-45 -256 Td
+/F2 9 Tf
+45 241 Td
+(Immediate Daily Solution \(Zero Cost -- 2 Minutes\):) Tj
+-45 -241 Td
+/F1 9 Tf
+45 227 Td
+(1. Insert a USB pendrive into the Andheri machine: Menu -> Reports -> Export to USB.) Tj
+-45 -227 Td
+/F1 9 Tf
+45 213 Td
+(2. Plug pendrive into any PC and open AttendPay web app -> Sync -> Upload \(1_attlog.dat\).) Tj
+-45 -213 Td
+/F1 9 Tf
+45 199 Td
+(3. All punches, overtime, and salary calculations update instantly.) Tj
+-45 -199 Td
+/F2 9 Tf
+45 185 Td
+(Permanent Solution \(Rs. 5,000 - Rs. 8,000 Upgrade\):) Tj
+-45 -185 Td
+/F1 9 Tf
+45 171 Td
+(Replace the 9-year-old Andheri machine with a modern cloud-enabled ZKTeco / eSSL model \(like Yari Road\).) Tj
+-45 -171 Td
+ET
+endstream
+endobj
+8 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 7 0 R /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> >>
+endobj
+xref
+0 9
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000121 00000 n 
+0000000191 00000 n 
+0000000266 00000 n 
+0000004096 00000 n 
+0000004232 00000 n 
+0000008695 00000 n 
+trailer
+<< /Size 9 /Root 1 0 R >>
+startxref
+8831
+%%EOF

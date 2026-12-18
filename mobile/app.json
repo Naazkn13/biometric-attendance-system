@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "mobile",
+    "name": "AttendPay",
     "slug": "mobile",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -45,10 +45,23 @@
       "expo-secure-store",
       "expo-speech-recognition",
       "expo-document-picker",
-      "expo-notifications"
+      "expo-notifications",
+      [
+        "expo-av",
+        {
+          "microphonePermission": "Allow AttendPay to access your microphone for voice commands."
+        }
+      ],
+      "expo-font"
     ],
     "experiments": {
       "typedRoutes": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "88e12f08-bd5c-4441-ada4-2f7eb95587e2"
+      }
     }
   }
 }

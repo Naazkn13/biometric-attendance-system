@@ -1,8 +1,8 @@
-"""Special Attendance Worker for Shabnam and Asifa.
+"""Special Attendance Worker for Asifa.
 
 Runs every night. If yesterday was a Monday or Thursday, and not a holiday,
-it injects an 8-hour completed session for Shabnam (9am to 5pm) and Asifa (9:30am to 5:30pm).
-Then it recalculates their payroll.
+it injects an 8-hour completed session for Asifa (9:30am to 5:30pm).
+Then it recalculates her payroll.
 """
 
 import logging
@@ -17,10 +17,10 @@ logger = logging.getLogger(__name__)
 
 async def run_special_attendance(target_date: date = None):
     """
-    Automated job for Shabnam and Asifa.
+    Automated job for Asifa.
     Runs every night. If target_date is not provided, targets yesterday.
     Checks if target_date was Monday (0) or Thursday (3).
-    If it wasn't a holiday, creates an 8-hour attendance session.
+    If it wasn't a holiday, creates an 8-hour attendance session (9:30am to 5:30pm).
     """
     if target_date is None:
         target_date = date.today() - timedelta(days=1)
@@ -57,26 +57,23 @@ async def run_special_attendance(target_date: date = None):
                     logger.info(f"Special Attendance: Skipping Thursday {target_date}, because preceding Monday ({monday_str}) was a holiday.")
                     return
             
-        # Get Shabnam and Asifa
-        employees_res = db.table("employees").select("*").execute()
+        # Target only active Asifa Shaikh (Shabnam has left)
+        employees_res = db.table("employees").select("*").eq("is_active", True).execute()
         target_employees = []
         for emp in employees_res.data:
             name = emp.get("name", "").lower()
-            if "shabnam" in name or "asifa" in name:
+            if "asifa" in name:
                 target_employees.append(emp)
                 
         if not target_employees:
-            logger.warning("Special Attendance: Could not find Shabnam or Asifa.")
+            logger.warning("Special Attendance: Could not find Asifa.")
             return
             
         ist = pytz.timezone('Asia/Kolkata')
         
         for emp in target_employees:
             name_lower = emp.get("name", "").lower()
-            if 'shabnam' in name_lower:
-                check_in_dt = ist.localize(datetime.combine(target_date, time(9, 0)))
-                check_out_dt = ist.localize(datetime.combine(target_date, time(17, 30)))
-            elif 'asifa' in name_lower:
+            if 'asifa' in name_lower:
                 check_in_dt = ist.localize(datetime.combine(target_date, time(9, 30)))
                 check_out_dt = ist.localize(datetime.combine(target_date, time(17, 30)))
             else:
@@ -103,15 +100,14 @@ async def run_special_attendance(target_date: date = None):
                 "updated_at": datetime.utcnow().isoformat()
             }
             
-            if existing_res.data:
-                # Update
-                session_id = existing_res.data[0]["id"]
-                db.table("attendance_sessions").update(session_data).eq("id", session_id).execute()
-                logger.info(f"Special Attendance: Updated session for {emp['name']} on {target_date_str}")
-            else:
-                # Insert
-                db.table("attendance_sessions").insert(session_data).execute()
-                logger.info(f"Special Attendance: Created session for {emp['name']} on {target_date_str}")
+            if not existing_res.data:
+                logger.info(f"Special Attendance: No punches found for {emp['name']} on {target_date_str}, leaving as absent.")
+                continue
+                
+            # Update the existing session
+            session_id = existing_res.data[0]["id"]
+            db.table("attendance_sessions").update(session_data).eq("id", session_id).execute()
+            logger.info(f"Special Attendance: Normalized existing session for {emp['name']} on {target_date_str}")
                 
             # Recalculate payroll
             period_start = target_date.replace(day=1)

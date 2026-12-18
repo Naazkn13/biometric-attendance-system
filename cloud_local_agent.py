@@ -9,7 +9,7 @@ from zk import ZK
 DEVICE_IP = "192.168.1.201"
 DEVICE_PORT = 4370
 DEVICE_SN = "4266542501559"
-CLOUD_API_URL = "https://attendance-production-38c4.up.railway.app/api/sync/upload-dat"
+CLOUD_API_URL = "https://ashu-attendance-backend.onrender.com/api/sync/upload-dat"
 POLL_INTERVAL_SECONDS = 60
 # ===============================
 
@@ -29,7 +29,7 @@ logger.info(f"Cloud API: {CLOUD_API_URL}")
 
 
 def sync_data():
-    zk = ZK(DEVICE_IP, port=DEVICE_PORT, timeout=10)
+    zk = ZK(DEVICE_IP, port=DEVICE_PORT, timeout=10, ommit_ping=True)
     conn = None
     try:
         conn = zk.connect()
