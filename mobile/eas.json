@@ -14,13 +14,13 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://attendance-production-38c4.up.railway.app"
+        "EXPO_PUBLIC_API_URL": "https://ashu-attendance-backend.onrender.com"
       }
     },
     "production": {
       "autoIncrement": true,
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://attendance-production-38c4.up.railway.app"
+        "EXPO_PUBLIC_API_URL": "https://ashu-attendance-backend.onrender.com"
       }
     }
   },

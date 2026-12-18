@@ -9,7 +9,7 @@ from zk import ZK
 DEVICE_IP = "192.168.1.201"
 DEVICE_PORT = 4370
 DEVICE_SN = "4266542501559"
-CLOUD_API_URL = "https://attendance-production-38c4.up.railway.app/api/sync/upload-dat"
+CLOUD_API_URL = "https://ashu-attendance-backend.onrender.com/api/sync/upload-dat"
 POLL_INTERVAL_SECONDS = 60
 # ===============================
 

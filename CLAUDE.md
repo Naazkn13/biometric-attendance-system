@@ -6,7 +6,7 @@ Biometric attendance tracking and payroll system for a small eye hospital. Integ
 
 ```
 frontend/          Next.js 16 (App Router) — deployed on Vercel (https://attendance-sigma-one.vercel.app)
-backend/           FastAPI + Supabase + APScheduler — deployed on Railway (https://attendance-production-38c4.up.railway.app)
+backend/           FastAPI + Supabase + APScheduler — deployed on Render (https://ashu-attendance-backend.onrender.com)
 mobile/            Expo SDK 54 / React Native 0.81.5 ("AttendPay") — EAS Android preview APK
 cloud_local_agent.py   Local Python script; polls Yari Road ZKTeco device via pyzk and pushes to cloud
 andheri_relay.py   Local hybrid poller + HTTP proxy for Andheri ZKTeco device

@@ -39,7 +39,7 @@ from http.server import HTTPServer, BaseHTTPRequestHandler
 DEVICE_SN   = "170371318"          # Andheri device serial number
 DEVICE_PORT = 4370                 # ZKTeco default ZK protocol port
 RELAY_PORT  = 8080                 # HTTP proxy port for ADMS push fallback
-RAILWAY_URL = "https://attendance-production-38c4.up.railway.app"
+RAILWAY_URL = "https://ashu-attendance-backend.onrender.com"
 POLL_INTERVAL_SECONDS = 60         # How often to pull from device
 # ================================
 
