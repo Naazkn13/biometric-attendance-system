@@ -46,9 +46,10 @@ async def calculate_payroll(employee_id: str, period_start: date, period_end: da
     basic_salary = Decimal(str(employee.get("basic_salary", 0)))
     shift_hours = Decimal(str(shift.get("shift_hours", 8)))
 
-    # Derived rates (matching Excel logic)
-    per_day_salary = (basic_salary / DAYS_IN_MONTH).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-    per_hour_rate = (per_day_salary / shift_hours).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    # Derived rates (unrounded Decimal for exact Excel-matching precision;
+    # rounded to 2 decimals only when serialized for display)
+    per_day_salary = basic_salary / DAYS_IN_MONTH
+    per_hour_rate = per_day_salary / shift_hours
 
     # Get all sessions in period (already have overrides applied)
     sessions_result = db.table("attendance_sessions") \
@@ -137,6 +138,7 @@ async def calculate_payroll(employee_id: str, period_start: date, period_end: da
     paid_leaves_count = 0
     unpaid_leaves_count = 0
     warnings = []
+    pl_entitlement = 1
 
     # Process each day in the period
     current = period_start
@@ -186,15 +188,16 @@ async def calculate_payroll(employee_id: str, period_start: date, period_end: da
                 # Sunday with attendance → hours = overtime
                 day_hours = Decimal("0")
                 for s in day_sessions:
-                    net = Decimal(str(s.get("net_hours", 0)))
+                    net = _session_exact_hours(s)
                     day_hours += net
                     session_detail = {
                         "session_id": s["id"],
                         "punch_in": s.get("punch_in_time"),
                         "punch_out": s.get("punch_out_time"),
-                        "net_hours": float(net),
+                        "net_hours": float(net.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)),
                         "status": s["status"],
                         "has_override": s.get("has_override", False),
+                        "has_biometric_punch": bool(s.get("punch_in_id") or s.get("punch_out_id")),
                     }
                     day_details["sessions"].append(session_detail)
                     if s.get("has_override"):
@@ -204,28 +207,28 @@ async def calculate_payroll(employee_id: str, period_start: date, period_end: da
                         warnings.append(f"Uncorrected AUTO_CHECKOUT on {current_str}")
 
                 # All Sunday hours are overtime (extra pay on top of paid off)
-                sunday_ot_pay = (day_hours * per_hour_rate).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                sunday_ot_pay = day_hours * per_hour_rate
                 total_overtime += day_hours
                 total_overtime_pay += sunday_ot_pay
                 total_worked_hours += day_hours
 
-                day_details["total_hours"] = float(day_hours)
-                day_details["overtime_hours"] = float(day_hours)
+                day_details["total_hours"] = float(day_hours.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+                day_details["overtime_hours"] = float(day_hours.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
                 day_details["sunday_overtime"] = is_sunday
                 day_details["holiday_overtime"] = is_holiday
                 if is_holiday:
                     holidays_worked += 1
-                day_details["day_salary"] = float(day_salary)
-                day_details["overtime_pay"] = float(sunday_ot_pay)
-                day_details["total_day_pay"] = float(day_salary + sunday_ot_pay)
+                day_details["day_salary"] = float(day_salary.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+                day_details["overtime_pay"] = float(sunday_ot_pay.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+                day_details["total_day_pay"] = float((day_salary + sunday_ot_pay).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
 
                 days_present += 1
-                logger.info(f"Sunday work on {current_str}: {day_hours}h overtime → ₹{sunday_ot_pay}")
+                logger.info(f"Sunday work on {current_str}: {day_hours:.2f}h overtime → ₹{sunday_ot_pay:.2f}")
             else:
                 # No punch on Sunday → just paid off, normal day pay
                 day_details["total_hours"] = 0
-                day_details["day_salary"] = float(day_salary)
-                day_details["total_day_pay"] = float(day_salary)
+                day_details["day_salary"] = float(day_salary.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+                day_details["total_day_pay"] = float(day_salary.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
 
             total_day_salary += day_salary
 
@@ -234,15 +237,16 @@ async def calculate_payroll(employee_id: str, period_start: date, period_end: da
             if day_sessions:
                 day_hours = Decimal("0")
                 for s in day_sessions:
-                    net = Decimal(str(s.get("net_hours", 0)))
+                    net = _session_exact_hours(s)
                     day_hours += net
                     session_detail = {
                         "session_id": s["id"],
                         "punch_in": s.get("punch_in_time"),
                         "punch_out": s.get("punch_out_time"),
-                        "net_hours": float(net),
+                        "net_hours": float(net.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)),
                         "status": s["status"],
                         "has_override": s.get("has_override", False),
+                        "has_biometric_punch": bool(s.get("punch_in_id") or s.get("punch_out_id")),
                     }
                     day_details["sessions"].append(session_detail)
                     if s.get("has_override"):
@@ -256,30 +260,28 @@ async def calculate_payroll(employee_id: str, period_start: date, period_end: da
 
                 # Day salary = proportional to hours worked (capped at shift_hours)
                 effective_hours = min(day_hours, shift_hours)
-                day_salary = (per_day_salary * effective_hours / shift_hours).quantize(
-                    Decimal("0.01"), rounding=ROUND_HALF_UP
-                )
+                day_salary = per_day_salary * effective_hours / shift_hours
 
-                day_details["total_hours"] = float(day_hours)
-                day_details["day_salary"] = float(day_salary)
+                day_details["total_hours"] = float(day_hours.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+                day_details["day_salary"] = float(day_salary.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
 
                 # Overtime (hours above shift_hours)
                 if day_hours > shift_hours:
                     daily_ot = day_hours - shift_hours
-                    ot_pay = (daily_ot * per_hour_rate).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                    ot_pay = daily_ot * per_hour_rate
                     total_overtime += daily_ot
                     total_overtime_pay += ot_pay
-                    day_details["overtime_hours"] = float(daily_ot)
-                    day_details["overtime_pay"] = float(ot_pay)
-                    day_details["total_day_pay"] = float(day_salary + ot_pay)
+                    day_details["overtime_hours"] = float(daily_ot.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+                    day_details["overtime_pay"] = float(ot_pay.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+                    day_details["total_day_pay"] = float((day_salary + ot_pay).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
                 elif day_hours < shift_hours:
                     # Short hours (deficit)
                     daily_deficit = shift_hours - day_hours
                     total_deficit += daily_deficit
-                    day_details["deficit_hours"] = float(daily_deficit)
-                    day_details["total_day_pay"] = float(day_salary)
+                    day_details["deficit_hours"] = float(daily_deficit.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+                    day_details["total_day_pay"] = float(day_salary.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
                 else:
-                    day_details["total_day_pay"] = float(day_salary)
+                    day_details["total_day_pay"] = float(day_salary.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
 
                 total_day_salary += day_salary
             else:
@@ -294,12 +296,12 @@ async def calculate_payroll(employee_id: str, period_start: date, period_end: da
                         paid_leaves_count += 1
                         day_details["is_paid_leave"] = True
                         # Credit hours and salary so it's not considered absent/deficit
-                        day_details["total_hours"] = float(shift_hours) 
-                        day_details["day_salary"] = float(per_day_salary)
+                        day_details["total_hours"] = float(shift_hours)
+                        day_details["day_salary"] = float(per_day_salary.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
                         day_details["deficit_hours"] = 0
-                        day_details["total_day_pay"] = float(per_day_salary)
+                        day_details["total_day_pay"] = float(per_day_salary.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
                         total_day_salary += per_day_salary
-                        total_worked_hours += shift_hours 
+                        total_worked_hours += shift_hours
                     else:
                         # Unpaid leave
                         unpaid_leaves_count += 1
@@ -310,12 +312,26 @@ async def calculate_payroll(employee_id: str, period_start: date, period_end: da
                         day_details["deficit_hours"] = 0
                         day_details["total_day_pay"] = 0
                 else:
-                    # Normal absence
-                    days_absent += 1
-                    day_details["total_hours"] = 0
-                    day_details["day_salary"] = 0
-                    day_details["deficit_hours"] = 0
-                    day_details["total_day_pay"] = 0
+                    # Normal absence without explicit portal request
+                    # Every employee gets 1 day Paid Leave (PL) per month:
+                    # The first absence is auto-covered as their Paid Leave!
+                    if paid_leaves_count < pl_entitlement:
+                        paid_leaves_count += 1
+                        day_details["is_paid_leave"] = True
+                        day_details["leave_type"] = "PAID_LEAVE"
+                        day_details["total_hours"] = float(shift_hours)
+                        day_details["day_salary"] = float(per_day_salary.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+                        day_details["deficit_hours"] = 0
+                        day_details["total_day_pay"] = float(per_day_salary.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+                        total_day_salary += per_day_salary
+                        total_worked_hours += shift_hours
+                        logger.info(f"Auto-applied 1 day Paid Leave (PL) for {employee_id} on {current_str}")
+                    else:
+                        days_absent += 1
+                        day_details["total_hours"] = 0
+                        day_details["day_salary"] = 0
+                        day_details["deficit_hours"] = 0
+                        day_details["total_day_pay"] = 0
 
         daily_breakdown.append(day_details)
         current += timedelta(days=1)
@@ -324,34 +340,29 @@ async def calculate_payroll(employee_id: str, period_start: date, period_end: da
     expected_hours = Decimal(str(working_days_count)) * shift_hours
     missing_hours = max(Decimal("0"), expected_hours - total_worked_hours)
     
-    lop_deduction = (Decimal(str(days_absent)) * per_day_salary).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-    short_hours_deduction = (total_deficit * per_hour_rate).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    lop_deduction = Decimal(str(days_absent)) * per_day_salary
+    short_hours_deduction = total_deficit * per_hour_rate
     salary_cut = lop_deduction + short_hours_deduction
-    
+
     total_day_salary = max(Decimal("0"), basic_salary - salary_cut)
 
     # PL (Paid Leave) Adjustment — Unused Leave Encashment
-    # Each employee is entitled to 1 paid leave per month.
-    # If they didn't use it, they get an extra per_day_salary as a bonus.
-    pl_entitlement = 1
-    
-    # Retroactive constraint for April 2026: only 4 specific employees get PL adjustment
-    # because others used corrections for leaves before the portal was launched.
-    if period_start.year == 2026 and period_start.month == 4:
-        eligible_names = ["shabnam", "shruti", "yogesh", "shamim"]
-        emp_name = employee.get("name", "").lower()
-        if not any(n in emp_name for n in eligible_names):
-            pl_entitlement = 0
-            
+    # If the employee took their 1 day PL during the month, unused_pl = 0 (0 extra pay at bottom).
+    # If the employee took NO leave during the month, unused_pl = 1 (+1 day salary bonus at bottom).
     unused_pl = max(0, pl_entitlement - paid_leaves_count)
-    pl_adjustment = (Decimal(str(unused_pl)) * per_day_salary).quantize(
-        Decimal("0.01"), rounding=ROUND_HALF_UP
-    )
 
-    # Conveyance — ₹30 per day present, only for Shruti Kate
+    pl_adjustment = Decimal(str(unused_pl)) * per_day_salary
+
+    # Conveyance — ₹40 per day physically present at clinic/office, only for Shruti Kate
     emp_name_lower = employee.get("name", "").lower()
     if "shruti" in emp_name_lower:
-        conveyance = (Decimal("30") * Decimal(str(days_present))).quantize(
+        # Physical office days present only (requires a biometric punch; excludes PL,
+        # holidays, and synthetic leave/holiday adjustment overrides with no punch)
+        office_days_present = sum(
+            1 for d in daily_breakdown
+            if d.get("is_working_day") and any(s.get("has_biometric_punch") for s in d.get("sessions", []))
+        )
+        conveyance = (Decimal("40") * Decimal(str(office_days_present))).quantize(
             Decimal("0.01"), rounding=ROUND_HALF_UP
         )
     else:
@@ -368,16 +379,16 @@ async def calculate_payroll(employee_id: str, period_start: date, period_end: da
     calculation_details = {
         "daily_breakdown": daily_breakdown,
         "warnings": warnings,
-        "per_day_salary": float(per_day_salary),
-        "per_hour_rate": float(per_hour_rate),
+        "per_day_salary": float(per_day_salary.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)),
+        "per_hour_rate": float(per_hour_rate.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)),
         "shift_hours_per_day": float(shift_hours),
         "days_in_month": int(DAYS_IN_MONTH),
         "pt_deduction": float(PT_DEDUCTION),
-        "total_day_salary": float(total_day_salary.quantize(Decimal("0.01"))),
-        "total_overtime_pay": float(total_overtime_pay.quantize(Decimal("0.01"))),
+        "total_day_salary": float(total_day_salary.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)),
+        "total_overtime_pay": float(total_overtime_pay.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)),
         "pl_entitlement": pl_entitlement,
         "unused_pl_days": unused_pl,
-        "pl_adjustment": float(pl_adjustment),
+        "pl_adjustment": float(pl_adjustment.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)),
         "conveyance": float(conveyance),
         "holidays_in_period": holidays_count,
         "holidays_worked": holidays_worked,
@@ -396,13 +407,13 @@ async def calculate_payroll(employee_id: str, period_start: date, period_end: da
         "total_working_days": working_days_count,
         "days_present": days_present,
         "days_absent": days_absent,
-        "total_worked_hours": float(total_worked_hours.quantize(Decimal("0.01"))),
-        "expected_hours": float(expected_hours.quantize(Decimal("0.01"))),
-        "missing_hours": float(missing_hours.quantize(Decimal("0.01"))),
-        "overtime_hours": float(total_overtime.quantize(Decimal("0.01"))),
+        "total_worked_hours": float(total_worked_hours.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)),
+        "expected_hours": float(expected_hours.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)),
+        "missing_hours": float(missing_hours.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)),
+        "overtime_hours": float(total_overtime.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)),
         "basic_salary": float(basic_salary),
-        "salary_cut": float(salary_cut.quantize(Decimal("0.01"))),
-        "overtime_pay": float(total_overtime_pay.quantize(Decimal("0.01"))),
+        "salary_cut": float(salary_cut.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)),
+        "overtime_pay": float(total_overtime_pay.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)),
         "final_salary": float(final_salary),
         "calculation_details": calculation_details,
         "status": "DRAFT",
@@ -448,3 +459,24 @@ def _count_working_days(start: date, end: date) -> int:
 def _is_working_day(d: date) -> bool:
     """Check if a date is a working day (Mon-Sat). Only Sunday is a day-off."""
     return d.weekday() < 6  # Sun=6 is the only non-working day
+
+
+def _session_exact_hours(session: dict) -> Decimal:
+    """Return unrounded session duration in hours from punch_in/out when consistent with net_hours.
+
+    Falls back to stored net_hours when punch timestamps are missing or when an
+    admin override (e.g. OVERRIDE_HOURS / MARK_PRESENT) set net_hours directly.
+    """
+    stored = Decimal(str(session.get("net_hours", 0) or 0))
+    pin_str = session.get("punch_in_time")
+    pout_str = session.get("punch_out_time")
+    if pin_str and pout_str:
+        try:
+            pin = datetime.fromisoformat(pin_str.replace("Z", "+00:00"))
+            pout = datetime.fromisoformat(pout_str.replace("Z", "+00:00"))
+            exact = max(Decimal("0"), Decimal(str((pout - pin).total_seconds())) / Decimal("3600"))
+            if abs(exact - stored) <= Decimal("0.015"):
+                return exact
+        except (ValueError, TypeError):
+            pass
+    return stored

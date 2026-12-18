@@ -75,7 +75,7 @@ def _pull_from_device(ip: str, port: int):
     """
     Synchronous function to connect and retrieve attendance records using pyzk.
     """
-    zk_client = ZK(ip, port=port, timeout=10, password=0, force_udp=False, ommit_ping=False)
+    zk_client = ZK(ip, port=port, timeout=10, password=0, force_udp=False, ommit_ping=True)
     conn = None
     try:
         conn = zk_client.connect()

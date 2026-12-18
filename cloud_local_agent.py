@@ -29,7 +29,7 @@ logger.info(f"Cloud API: {CLOUD_API_URL}")
 
 
 def sync_data():
-    zk = ZK(DEVICE_IP, port=DEVICE_PORT, timeout=10)
+    zk = ZK(DEVICE_IP, port=DEVICE_PORT, timeout=10, ommit_ping=True)
     conn = None
     try:
         conn = zk.connect()
