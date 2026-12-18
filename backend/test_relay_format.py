@@ -1,7 +1,7 @@
 """Test: simulate exact relay upload to Railway backend"""
 import requests
 
-CLOUD_API_URL = "https://biometric-attendance-system-production.up.railway.app/api/sync/upload-dat"
+CLOUD_API_URL = "https://vcare-attendance-backend.onrender.com/api/sync/upload-dat"
 DEVICE_SN = "NFZ8250200789"
 
 # Simulate the exact format the relay sends

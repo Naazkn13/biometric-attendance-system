@@ -1,17 +1,55 @@
 import axios from 'axios';
 import * as SecureStore from 'expo-secure-store';
 
-// Set up for Railway backend in preview/prod
-const API_URL = process.env.EXPO_PUBLIC_API_URL || 'https://biometric-attendance-system-production.up.railway.app';
+// Default Render backend; overridden at runtime via remote config so host changes need no APK rebuild
+const DEFAULT_API_URL = process.env.EXPO_PUBLIC_API_URL || 'https://vcare-attendance-backend.onrender.com';
+const REMOTE_CONFIG_URL = 'https://raw.githubusercontent.com/Naazkn13/biometric-attendance-system/Nuzhat/V-care/vcare_config.json';
+const CACHED_URL_KEY = 'vcare_api_url';
 
 export const api = axios.create({
-  baseURL: API_URL,
+  baseURL: DEFAULT_API_URL,
   headers: {
     'Content-Type': 'application/json',
   },
 });
 
+const resolveRemoteApiUrl = async () => {
+  try {
+    const cached = await SecureStore.getItemAsync(CACHED_URL_KEY);
+    if (cached && cached.startsWith('http')) {
+      api.defaults.baseURL = cached.replace(/\/+$/, '');
+    }
+  } catch {
+    // Ignore SecureStore read errors
+  }
+
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 3000);
+    const res = await fetch(`${REMOTE_CONFIG_URL}?t=${Date.now()}`, {
+      signal: controller.signal,
+      headers: { 'Cache-Control': 'no-cache' },
+    });
+    clearTimeout(timer);
+
+    if (res.ok) {
+      const data = await res.json();
+      if (typeof data?.api_url === 'string' && data.api_url.startsWith('http')) {
+        const cleanUrl = data.api_url.replace(/\/+$/, '');
+        api.defaults.baseURL = cleanUrl;
+        await SecureStore.setItemAsync(CACHED_URL_KEY, cleanUrl).catch(() => {});
+      }
+    }
+  } catch {
+    // Offline or timeout — keep cached or DEFAULT_API_URL
+  }
+};
+
+const configReady = resolveRemoteApiUrl();
+
 api.interceptors.request.use(async (config) => {
+  await configReady;
+  config.baseURL = api.defaults.baseURL;
   const token = await SecureStore.getItemAsync('token');
   if (token && config.headers) {
     config.headers.Authorization = `Bearer ${token}`;

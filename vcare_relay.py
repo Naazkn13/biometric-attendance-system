@@ -39,9 +39,26 @@ from zk import ZK
 DEVICE_IP = "192.168.0.201"            # V-Care device IP (confirmed on hospital WiFi)
 DEVICE_PORT = 4370                      # ZKTeco default ZK protocol port
 DEVICE_SN = "NFZ8250200789"            # V-Care device serial number
-CLOUD_API_URL = "https://biometric-attendance-system-production.up.railway.app/api/sync/upload-dat"
+DEFAULT_CLOUD_BASE_URL = "https://vcare-attendance-backend.onrender.com"
+REMOTE_CONFIG_URL = "https://raw.githubusercontent.com/Naazkn13/biometric-attendance-system/Nuzhat/V-care/vcare_config.json"
 POLL_INTERVAL_SECONDS = 60              # Poll every 60 seconds
 # ════════════════════════════════════════
+
+_cached_cloud_base_url = DEFAULT_CLOUD_BASE_URL
+
+
+def get_cloud_api_url():
+    """Resolve active backend URL from remote config (falls back to cached/default)."""
+    global _cached_cloud_base_url
+    try:
+        resp = requests.get(f"{REMOTE_CONFIG_URL}?t={int(time.time())}", timeout=5)
+        if resp.status_code == 200:
+            url = (resp.json() or {}).get("api_url", "").strip().rstrip("/")
+            if url.startswith("http"):
+                _cached_cloud_base_url = url
+    except Exception:
+        pass
+    return f"{_cached_cloud_base_url}/api/sync/upload-dat"
 
 # Log to file next to this script
 LOG_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "vcare_agent.log")
@@ -99,7 +116,7 @@ def sync_data(device_ip):
             files = {'file': ('sync.dat', attlog_data, 'text/plain')}
             data = {'device_sn': DEVICE_SN}
 
-            resp = requests.post(CLOUD_API_URL, files=files, data=data, timeout=60)
+            resp = requests.post(get_cloud_api_url(), files=files, data=data, timeout=60)
 
             if resp.status_code == 200:
                 result = resp.json()
