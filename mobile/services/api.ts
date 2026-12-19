@@ -99,3 +99,54 @@ export const getEmployees = async () => {
   const response = await api.get('/api/employees');
   return response.data;
 };
+
+export const createEmployee = async (payload: {
+  name: string;
+  device_user_id: string;
+  basic_salary?: number;
+  joining_date: string;
+  is_active?: boolean;
+}) => {
+  const response = await api.post('/api/employees', payload);
+  return response.data;
+};
+
+export const updateEmployee = async (
+  employeeId: string,
+  payload: {
+    name?: string;
+    device_user_id?: string;
+    basic_salary?: number;
+    is_active?: boolean;
+  }
+) => {
+  const response = await api.put(`/api/employees/${employeeId}`, payload);
+  return response.data;
+};
+
+export const deleteEmployee = async (employeeId: string) => {
+  const response = await api.delete(`/api/employees/${employeeId}`);
+  return response.data;
+};
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// DEVICES
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+export const getDevices = async () => {
+  const response = await api.get('/api/devices');
+  return response.data;
+};
+
+export const updateDevice = async (
+  deviceId: string,
+  payload: {
+    device_name?: string;
+    device_ip?: string;
+    device_port?: number;
+    is_active?: boolean;
+  }
+) => {
+  const response = await api.put(`/api/devices/${deviceId}`, payload);
+  return response.data;
+};

@@ -99,12 +99,11 @@ def sync_data(device_ip):
             logger.info("No records found on device.")
             return
 
-        # Build ATTLOG lines
+        # Build ATTLOG lines (from August 1, 2026 onwards)
         lines = []
-        now = datetime.now()
+        cutoff = datetime(2026, 8, 1)
         for att in attendances:
-            # Filter for last 60 days (approx 2 months)
-            if (now - att.timestamp).days > 60:
+            if att.timestamp < cutoff:
                 continue
                 
             dt_str = att.timestamp.strftime('%Y-%m-%d %H:%M:%S')
