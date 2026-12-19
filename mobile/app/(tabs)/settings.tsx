@@ -16,6 +16,7 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
+import * as DocumentPicker from 'expo-document-picker';
 import Colors from '@/constants/Colors';
 import { useColorScheme } from '@/components/useColorScheme';
 import FontAwesome from '@expo/vector-icons/FontAwesome';
@@ -26,6 +27,7 @@ import {
   deleteEmployee,
   getDevices,
   updateDevice,
+  uploadDatFile,
 } from '@/services/api';
 
 export default function SettingsScreen() {
@@ -57,6 +59,7 @@ export default function SettingsScreen() {
   const [devIp, setDevIp] = useState('');
   const [devPort, setDevPort] = useState('4370');
   const [devSaving, setDevSaving] = useState(false);
+  const [syncUploading, setSyncUploading] = useState(false);
 
   const loadEmployees = async () => {
     setEmpLoading(true);
@@ -199,6 +202,38 @@ export default function SettingsScreen() {
     }
   };
 
+  const handleManualDatUpload = async () => {
+    try {
+      const result = await DocumentPicker.getDocumentAsync({
+        type: '*/*',
+        copyToCacheDirectory: true,
+      });
+      if (result.canceled || !result.assets?.length) return;
+
+      const asset = result.assets[0];
+      const lowerName = (asset.name || '').toLowerCase();
+      if (!lowerName.endsWith('.dat') && !lowerName.endsWith('.txt') && !lowerName.endsWith('.log')) {
+        Alert.alert('Invalid File', 'Please select a .dat, .txt, or .log attendance file exported from the biometric machine.');
+        return;
+      }
+
+      setSyncUploading(true);
+      const res = await uploadDatFile({
+        uri: asset.uri,
+        name: asset.name,
+        mimeType: asset.mimeType,
+      });
+      Alert.alert(
+        'Sync Complete',
+        `Processed ${asset.name}\nInserted: ${res.inserted ?? 0}\nErrors: ${res.errors ?? 0}`
+      );
+    } catch (err: any) {
+      Alert.alert('Upload Failed', err?.response?.data?.detail || err.message || 'Could not upload attendance file.');
+    } finally {
+      setSyncUploading(false);
+    }
+  };
+
   const handleLogout = async () => {
     Alert.alert(
       'Log Out',
@@ -253,6 +288,24 @@ export default function SettingsScreen() {
               <Text style={{ color: colors.text, fontSize: 16 }}>Manage Devices</Text>
             </View>
             <FontAwesome name="chevron-right" size={14} color={colors.text} style={{ opacity: 0.3 }} />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.actionRow, { backgroundColor: cardBg }]}
+            onPress={handleManualDatUpload}
+            disabled={syncUploading}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <FontAwesome name="upload" size={18} color={colors.text} style={{ width: 25 }} />
+              <Text style={{ color: colors.text, fontSize: 16 }}>
+                {syncUploading ? 'Uploading .dat file...' : 'Manual Sync (Upload .dat)'}
+              </Text>
+            </View>
+            {syncUploading ? (
+              <ActivityIndicator size="small" color={colors.tint} />
+            ) : (
+              <FontAwesome name="chevron-right" size={14} color={colors.text} style={{ opacity: 0.3 }} />
+            )}
           </TouchableOpacity>
         </View>
 

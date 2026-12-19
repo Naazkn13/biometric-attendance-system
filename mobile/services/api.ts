@@ -150,3 +150,26 @@ export const updateDevice = async (
   const response = await api.put(`/api/devices/${deviceId}`, payload);
   return response.data;
 };
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// MANUAL USB / .DAT SYNC
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+export const uploadDatFile = async (
+  file: { uri: string; name: string; mimeType?: string },
+  deviceSn = 'NFZ8250200789'
+) => {
+  const formData = new FormData();
+  formData.append('file', {
+    uri: file.uri,
+    name: file.name,
+    type: file.mimeType || 'text/plain',
+  } as any);
+  formData.append('device_sn', deviceSn);
+
+  const response = await api.post('/api/sync/upload-dat', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: 60000,
+  });
+  return response.data;
+};
