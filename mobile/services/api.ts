@@ -8,6 +8,7 @@ const CACHED_URL_KEY = 'vcare_api_url';
 
 export const api = axios.create({
   baseURL: DEFAULT_API_URL,
+  timeout: 60000,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -56,6 +57,26 @@ api.interceptors.request.use(async (config) => {
   }
   return config;
 });
+
+// Auto-retry on 502/503/504 or transient network errors while Render wakes from sleep
+api.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    const config = error?.config as (typeof error.config & { _retryCount?: number }) | undefined;
+    const status = error?.response?.status;
+    const isColdStartError = !error?.response || status === 502 || status === 503 || status === 504;
+
+    if (config && isColdStartError) {
+      config._retryCount = config._retryCount ?? 0;
+      if (config._retryCount < 3) {
+        config._retryCount += 1;
+        await new Promise((resolve) => setTimeout(resolve, 4000));
+        return api.request(config);
+      }
+    }
+    return Promise.reject(error);
+  }
+);
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // AUTH
