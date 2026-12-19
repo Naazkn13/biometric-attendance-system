@@ -76,7 +76,7 @@ logger = logging.getLogger(__name__)
 
 def sync_data(device_ip):
     """Connect to device, pull attendance, push to cloud."""
-    zk = ZK(device_ip, port=DEVICE_PORT, timeout=10)
+    zk = ZK(device_ip, port=DEVICE_PORT, timeout=10, ommit_ping=True)
     conn = None
     try:
         conn = zk.connect()
