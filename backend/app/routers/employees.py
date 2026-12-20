@@ -20,7 +20,7 @@ router = APIRouter(tags=["Management"])
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 @router.get("/employees", response_model=List[EmployeeResponse])
-async def list_employees(is_active: Optional[bool] = None):
+async def list_employees(is_active: Optional[bool] = True):
     db = get_supabase()
     query = db.table("employees").select("*, shifts(*)")
     if is_active is not None:
