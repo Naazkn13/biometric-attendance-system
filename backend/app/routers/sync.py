@@ -5,7 +5,9 @@ parsing them using the same logic as the ADMS push endpoint.
 """
 
 from fastapi import APIRouter, UploadFile, File, Form, HTTPException
-from datetime import datetime
+from pydantic import BaseModel
+from typing import List
+from datetime import datetime, date
 import traceback
 import logging
 
@@ -140,3 +142,69 @@ async def upload_dat_file(
         "error_details": error_details[:10],
         "message": f"Successfully processed {inserted_count} punches."
     }
+
+
+class DeviceUserItem(BaseModel):
+    device_user_id: str
+    name: str = ""
+
+
+class SyncUsersRequest(BaseModel):
+    device_sn: str = "NFZ8250200789"
+    users: List[DeviceUserItem]
+
+
+@router.post("/sync-users")
+async def sync_device_users(req: SyncUsersRequest):
+    """Sync enrolled users from the biometric device to the employees table."""
+    if not req.users:
+        return {"created": 0, "updated": 0, "deactivated": 0, "message": "Empty user list ignored"}
+
+    db = get_supabase()
+    existing_res = db.table("employees").select("id, name, device_user_id, is_active").execute()
+    existing_by_uid = {
+        str(emp["device_user_id"]).strip(): emp
+        for emp in (existing_res.data or [])
+        if emp.get("device_user_id") is not None
+    }
+
+    device_uids = set()
+    created = 0
+    updated = 0
+    deactivated = 0
+
+    for u in req.users:
+        uid = str(u.device_user_id).strip()
+        if not uid:
+            continue
+        device_uids.add(uid)
+        clean_name = (u.name or "").strip() or f"User {uid}"
+
+        existing = existing_by_uid.get(uid)
+        if existing:
+            patch = {}
+            if clean_name and existing.get("name") != clean_name:
+                patch["name"] = clean_name
+            if existing.get("is_active") is False:
+                patch["is_active"] = True
+            if patch:
+                db.table("employees").update(patch).eq("id", existing["id"]).execute()
+                updated += 1
+        else:
+            db.table("employees").insert({
+                "name": clean_name,
+                "device_user_id": uid,
+                "basic_salary": 0,
+                "joining_date": date.today().isoformat(),
+                "is_active": True,
+            }).execute()
+            created += 1
+
+    # Soft-delete active employees that were removed from the device
+    for uid, existing in existing_by_uid.items():
+        if uid not in device_uids and existing.get("is_active") is not False:
+            db.table("employees").update({"is_active": False}).eq("id", existing["id"]).execute()
+            deactivated += 1
+
+    logger.info(f"User Sync ({req.device_sn}): created={created}, updated={updated}, deactivated={deactivated}")
+    return {"created": created, "updated": updated, "deactivated": deactivated}

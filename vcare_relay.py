@@ -27,6 +27,8 @@ Must be on the same WiFi/LAN as the V-Care ZKTeco device.
 
 import time
 import sys
+import json
+import hashlib
 import subprocess
 import requests
 import logging
@@ -48,8 +50,8 @@ POLL_INTERVAL_SECONDS = 60              # Poll every 60 seconds
 _cached_cloud_base_url = DEFAULT_CLOUD_BASE_URL
 
 
-def get_cloud_api_url():
-    """Resolve active backend URL from remote config (falls back to cached/default)."""
+def get_cloud_base_url():
+    """Resolve active backend base URL from remote config (falls back to cached/default)."""
     global _cached_cloud_base_url
     try:
         resp = requests.get(f"{REMOTE_CONFIG_URL}?t={int(time.time())}", timeout=5)
@@ -59,7 +61,58 @@ def get_cloud_api_url():
                 _cached_cloud_base_url = url
     except Exception:
         pass
-    return f"{_cached_cloud_base_url}/api/sync/upload-dat"
+    return _cached_cloud_base_url
+
+
+def get_cloud_api_url():
+    """Return full upload-dat endpoint URL."""
+    return f"{get_cloud_base_url()}/api/sync/upload-dat"
+
+
+def sync_device_users(users):
+    """Sync enrolled users from device to cloud only when the device user list changes."""
+    if not users:
+        return
+    normalized = sorted(
+        [
+            {
+                "device_user_id": str(u.user_id).strip(),
+                "name": (u.name or "").strip() or f"User {u.user_id}",
+            }
+            for u in users
+            if str(u.user_id).strip()
+        ],
+        key=lambda x: x["device_user_id"],
+    )
+    payload_str = json.dumps(normalized, sort_keys=True)
+    digest = hashlib.sha256(payload_str.encode("utf-8")).hexdigest()
+    hash_file = os.path.join(os.path.dirname(os.path.abspath(__file__)), "vcare_users.sha256")
+
+    if os.path.exists(hash_file):
+        try:
+            if open(hash_file, "r", encoding="utf-8").read().strip() == digest:
+                return
+        except Exception:
+            pass
+
+    try:
+        resp = requests.post(
+            f"{get_cloud_base_url()}/api/sync/sync-users",
+            json={"device_sn": DEVICE_SN, "users": normalized},
+            timeout=30,
+        )
+        if resp.status_code == 200:
+            res = resp.json()
+            logger.info(
+                f"User Sync OK: created={res.get('created', 0)}, "
+                f"updated={res.get('updated', 0)}, deactivated={res.get('deactivated', 0)}"
+            )
+            with open(hash_file, "w", encoding="utf-8") as f:
+                f.write(digest)
+        else:
+            logger.error(f"User Sync API Error: {resp.status_code} - {resp.text}")
+    except Exception as e:
+        logger.error(f"User Sync Error: {e}")
 
 # Log to file next to this script
 LOG_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "vcare_agent.log")
@@ -88,12 +141,15 @@ def sync_data(device_ip):
             pass  # Some models don't support this
 
         attendances = conn.get_attendance()
+        device_users = conn.get_users()
 
         # Re-enable device immediately
         try:
             conn.enable_device()
         except Exception:
             pass
+
+        sync_device_users(device_users)
 
         if not attendances:
             logger.info("No records found on device.")
