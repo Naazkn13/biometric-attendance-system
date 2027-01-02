@@ -338,8 +338,9 @@ export default function PayrollPage() {
                                             const firstSession = sessions[0] || {};
                                             const lastSession = sessions[sessions.length - 1] || {};
 
-                                            const inTime = firstSession.punch_in ? new Date(firstSession.punch_in).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : '—';
-                                            const outTime = lastSession.punch_out ? new Date(lastSession.punch_out).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : '—';
+                                            const timeOpts = { hour: '2-digit', minute: '2-digit', second: '2-digit' };
+                                            const inTime = firstSession.punch_in ? new Date(firstSession.punch_in).toLocaleTimeString('en-IN', timeOpts) : '—';
+                                            const outTime = lastSession.punch_out ? new Date(lastSession.punch_out).toLocaleTimeString('en-IN', timeOpts) : '—';
 
                                             let rowStyle = { backgroundColor: isSunday ? 'rgba(0,0,0,0.02)' : 'transparent' };
                                             if (isLeave) {

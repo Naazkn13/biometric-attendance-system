@@ -1,8 +1,9 @@
 // Auth utility functions for both portals
+import { fetchWithRetry } from './fetchWithRetry';
 
 export const login = async (username, password) => {
   try {
-    const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'}/api/auth/login`, {
+    const response = await fetchWithRetry(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'}/api/auth/login`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
