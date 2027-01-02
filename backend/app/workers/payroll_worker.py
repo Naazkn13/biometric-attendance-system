@@ -255,6 +255,17 @@ async def calculate_payroll(employee_id: str, period_start: date, period_end: da
                         day_details["auto_checkout_uncorrected"] = True
                         warnings.append(f"Uncorrected AUTO_CHECKOUT on {current_str}")
 
+                # Special Attendance for Asifa: normalize Mon/Thu (when present) to shift_hours (8h),
+                # unless that day or (for Thu) the preceding Monday was a holiday.
+                if "asifa" in employee.get("name", "").lower() and current.weekday() in (0, 3):
+                    preceding_mon_holiday = (
+                        current.weekday() == 3
+                        and (current - timedelta(days=3)).isoformat() in holiday_dates
+                    )
+                    if not preceding_mon_holiday:
+                        day_hours = shift_hours
+                        day_details["special_attendance"] = True
+
                 total_worked_hours += day_hours
                 days_present += 1
 
