@@ -368,8 +368,9 @@ async def calculate_payroll(employee_id: str, period_start: date, period_end: da
     short_hours_deduction = total_deficit * per_hour_rate
     salary_cut = lop_deduction + short_hours_deduction
 
-    period_days = Decimal(str(len(daily_breakdown)))
-    total_day_salary = max(Decimal("0"), (period_days * per_day_salary) - salary_cut)
+    # Base is always 30 days (basic_salary). In 31-day months, 1 Sunday is not
+    # paid as a separate paid-off and is instead replaced by the 31st day.
+    total_day_salary = max(Decimal("0"), basic_salary - salary_cut)
 
     # PL (Paid Leave) Adjustment — Unused Leave Encashment
     # If the employee took their 1 day PL during the month, unused_pl = 0 (0 extra pay at bottom).
