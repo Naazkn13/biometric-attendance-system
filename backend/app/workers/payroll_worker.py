@@ -336,6 +336,30 @@ async def calculate_payroll(employee_id: str, period_start: date, period_end: da
         daily_breakdown.append(day_details)
         current += timedelta(days=1)
 
+    # Sandwich Rule: if a paid-off day (Sunday/Holiday) with no attendance is
+    # sandwiched between two working days that both have no attendance
+    # (including PL + Absent, or Absent + Absent), cut the paid-off day.
+    for idx, d in enumerate(daily_breakdown):
+        if not (d.get("is_sunday") or d.get("is_holiday")):
+            continue
+        if d.get("sessions") or d.get("is_admin_absent"):
+            continue
+
+        prev_w = next(
+            (daily_breakdown[j] for j in range(idx - 1, -1, -1) if daily_breakdown[j].get("is_working_day")),
+            None,
+        )
+        next_w = next(
+            (daily_breakdown[j] for j in range(idx + 1, len(daily_breakdown)) if daily_breakdown[j].get("is_working_day")),
+            None,
+        )
+        if prev_w and next_w and not prev_w.get("sessions") and not next_w.get("sessions"):
+            days_absent += 1
+            d["is_sandwich_cut"] = True
+            d["day_salary"] = 0
+            d["total_day_pay"] = 0
+            warnings.append(f"Sandwich rule cut applied on {d['date']}")
+
     # Final salary computation (Top-Down based on fixed basic_salary)
     expected_hours = Decimal(str(working_days_count)) * shift_hours
     missing_hours = max(Decimal("0"), expected_hours - total_worked_hours)
