@@ -3,6 +3,7 @@
  */
 
 import { getToken } from './auth';
+import { fetchWithRetry } from './fetchWithRetry';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000';
 
@@ -19,7 +20,7 @@ async function request(path, options = {}) {
     headers['Authorization'] = `Bearer ${token}`;
   }
 
-  const res = await fetch(url, {
+  const res = await fetchWithRetry(url, {
     ...options,
     headers,
   });
